@@ -1,0 +1,26 @@
+# ==============================================================================
+# Gmail Downloader - Esempio Configurazione Mappatura Etichette (Labels)
+# ==============================================================================
+# Copia questo file in `config.yaml` e personalizza le etichette e le cartelle:
+#   cp config.example.yaml config.yaml
+# ==============================================================================
+
+# Cartella base comune per tutti i download (evita di ripetere il prefisso per ogni voce)
+base_dir: "downloads"
+
+# Mappatura: "Nome_Etichetta_Gmail": "sottocartella_relativa"
+labels:
+  Fatture: "fatture"
+  Report: "report"
+  Contratti: "contratti"
+  BustePaga: "personale/buste_paga"
+  Fornitori: "fornitori"
+
+# Lista di etichette da ignorare/skippare silenziosamente.
+# Le email con queste etichette non verranno scaricate e NON verranno riportate
+# come problematiche o non gestite a fine esecuzione.
+ignored_labels:
+  - "Newsletter"
+  - "Notifiche"
+  - "Promozioni"
+  - "Spam"
