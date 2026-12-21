@@ -44,18 +44,20 @@ Google richiede l'uso di una **Password per le app** (*App Password*) per l'acce
 
 ---
 
-## ⚙️ Configurazione Mappatura Etichette (`config.yaml`)
+## ⚙️ Configurazione Etichette (`config.yaml`)
 
-Definisci nel file [`config.yaml`](config.yaml) la cartella base comune (`base_dir`), le etichette con le relative sottocartelle e le etichette da ignorare silenziosamente:
+Definisci nel file [`config.yaml`](config.yaml) la cartella base comune (`base_dir`), le etichette gestite e le etichette da ignorare silenziosamente. **Ogni etichetta sotto `labels` è anche il percorso in cui vengono salvati gli allegati, a partire da `base_dir`**:
 
 ```yaml
 # Cartella base comune per tutti i download
 base_dir: "downloads"
 
-# Mappatura: "Nome_Etichetta_Gmail": "sottocartella_relativa"
+# Etichette gestite: la chiave è l'etichetta Gmail e anche il path sotto base_dir
+# (es. "ibm/stipendio" -> downloads/ibm/stipendio). Il valore è facoltativo e non viene usato.
 labels:
-  Fatture: "fatture"
-  Report: "report"
+  Fatture:
+  Report:
+  ibm/stipendio:
 
 # Etichette da ignorare silenziosamente (non scaricate e non riportate come errore)
 ignored_labels:
@@ -65,6 +67,8 @@ ignored_labels:
   - "Spam"
 ```
 
+> **Sicurezza del path:** un'etichetta con percorso assoluto (`/etc/...`) o con `..` non viene usata (viene segnalato un errore nei log), per evitare di scrivere fuori da `base_dir`.
+>
 > **Ordine di Priorità:**
 > 1. **`labels` (Priorità Massima):** Se un'email possiede un'etichetta mappata in `labels` (es. `Fatture`), i suoi allegati **verranno sempre scaricati** nella cartella configurata, anche se la stessa email contiene contemporaneamente un'altra etichetta presente in `ignored_labels` (es. `Newsletter`).
 > 2. **`ignored_labels`:** Se nessuna etichetta è mappata in `labels`, ma l'email contiene almeno un'etichetta inclusa in `ignored_labels`, l'email viene **skippata silenziosamente** e **NON** comparirà tra le *Etichette non gestite*.

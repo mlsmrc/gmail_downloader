@@ -103,6 +103,19 @@ def load_yaml_config(filepath: Path) -> dict:
     return config
 
 
+def label_to_path(label: str, base_dir: Optional[Path] = None) -> Optional[Path]:
+    """
+    Converte un'etichetta Gmail nel percorso di destinazione: l'etichetta stessa è il path
+    relativo a base_dir (es. 'ibm/stipendio' -> base_dir/ibm/stipendio).
+    Restituisce None se l'etichetta non è un percorso relativo sicuro (assoluto o con '..'),
+    per impedire di scrivere fuori da base_dir.
+    """
+    relative = Path(label.strip())
+    if not label.strip() or relative.is_absolute() or ".." in relative.parts:
+        return None
+    return base_dir / relative if base_dir else relative
+
+
 def resolve_output_dir(
     email_labels: List[str],
     label_mapping: Optional[dict],
@@ -111,17 +124,19 @@ def resolve_output_dir(
     """
     Determina la directory di destinazione in base alle etichette dell'email.
     Restituisce (cartella_destinazione, etichetta_che_ha_fatto_match).
+    Un'etichetta presente tra le chiavi di label_mapping è considerata gestita e la sua
+    chiave è usata come path a partire da base_dir (il valore associato non viene usato).
     Se nessuna etichetta corrisponde alla configurazione, restituisce (None, None).
-    Se base_dir è specificato e il percorso è relativo, viene prefissato con base_dir.
     """
     if label_mapping:
-        normalized_mapping = {k.lower(): (k, v) for k, v in label_mapping.items()}
+        normalized_mapping = {k.lower(): k for k in label_mapping}
         for label in email_labels:
             if label.lower() in normalized_mapping:
-                orig_label, target_path = normalized_mapping[label.lower()]
-                target = Path(target_path)
-                if base_dir and not target.is_absolute():
-                    target = base_dir / target
+                orig_label = normalized_mapping[label.lower()]
+                target = label_to_path(orig_label, base_dir)
+                if target is None:
+                    logger.error("Etichetta '%s' ignorata: non è un percorso relativo sicuro.", orig_label)
+                    continue
                 return target, orig_label
     return None, None
 
@@ -336,7 +351,7 @@ class GmailAttachmentDownloader:
         :param days: Numero di giorni precedenti da controllare (default: 1 = solo ieri).
         :param mailbox: Nome della casella IMAP (default: 'INBOX').
         :param require_labels: Se True, processa solo le email con etichette personalizzate.
-        :param label_mapping: Dizionario che mappa 'NomeEtichetta' -> 'percorso/cartella'.
+        :param label_mapping: Dizionario le cui chiavi sono le etichette gestite; la chiave è usata come path da base_dir.
         :param ignored_labels: Lista di etichette da ignorare/skippare silenziosamente.
         :param base_dir: Cartella base comune per prefissare percorsi relativi.
         :return: Tupla contenente:
@@ -523,7 +538,7 @@ def main() -> None:
         "--config",
         "-c",
         default="config.yaml",
-        help="Percorso al file di configurazione YAML con la mappatura etichette -> cartelle (default: config.yaml)",
+        help="Percorso al file di configurazione YAML con le etichette gestite (default: config.yaml)",
     )
     parser.add_argument(
         "--days",
@@ -577,9 +592,12 @@ def main() -> None:
             len(label_mapping),
             len(ignored_labels),
         )
-        for lbl, dest in label_mapping.items():
-            full_dest = base_dir / dest if not Path(dest).is_absolute() else Path(dest)
-            logger.info("  - Mappa: '%s' -> '%s'", lbl, full_dest)
+        for lbl in label_mapping:
+            full_dest = label_to_path(lbl, base_dir)
+            if full_dest is None:
+                logger.error("  - Etichetta '%s' NON valida come percorso (assoluto o con '..'): verrà ignorata", lbl)
+            else:
+                logger.info("  - Etichetta: '%s' -> '%s'", lbl, full_dest)
         if ignored_labels:
             logger.info("  - Ignorate: %s", ", ".join(ignored_labels))
     else:

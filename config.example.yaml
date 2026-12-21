@@ -8,13 +8,15 @@
 # Cartella base comune per tutti i download (evita di ripetere il prefisso per ogni voce)
 base_dir: "downloads"
 
-# Mappatura: "Nome_Etichetta_Gmail": "sottocartella_relativa"
+# Etichette gestite: ogni chiave è il nome dell'etichetta Gmail E il percorso in cui
+# salvare gli allegati, a partire da base_dir (es. "ibm/stipendio" -> downloads/ibm/stipendio).
+# Il valore è facoltativo e al momento non viene usato.
 labels:
-  Fatture: "fatture"
-  Report: "report"
-  Contratti: "contratti"
-  BustePaga: "personale/buste_paga"
-  Fornitori: "fornitori"
+  Fatture:
+  Report:
+  Contratti:
+  personale/buste_paga:
+  Fornitori:
 
 # Lista di etichette da ignorare/skippare silenziosamente.
 # Le email con queste etichette non verranno scaricate e NON verranno riportate
